@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Need for Speed – Hahnenkamm Race</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%230b2038'/><path d='M4 25 20 7l8 10' fill='none' stroke='%23fff' stroke-width='4'/><path d='M4 27h24' stroke='%23d0142c' stroke-width='3'/></svg>">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.webgpu.js", "three/webgpu": "./vendor/three/three.webgpu.js", "three/tsl": "./vendor/three/three.tsl.js" } }</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud" hidden></div>
+<div id="ui"></div>
+<div id="toast" role="status"></div>
+<div id="loading"><div class="ld"><h1>The Need for Speed</h1><p id="ldt">Preparing the slope</p><i><b id="ldb"></b></i></div></div>
+<noscript>This game needs JavaScript.</noscript>
+<script>
+  // Opened by double-click? Browsers block modules on file://, so say what to do instead.
+  if (location.protocol === 'file:') document.getElementById('ldt').textContent = 'Please start the game with start.bat in this folder. It opens the game in your browser.';
+</script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

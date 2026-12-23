@@ -1,0 +1,1 @@
+{ "name": "the-need-for-speed", "version": "1.0.0", "private": true, "type": "module", "description": "Alpine downhill ski racing with three.js and WebGPU", "scripts": { "start": "node server.mjs", "test": "node tests/sim.mjs" } }
