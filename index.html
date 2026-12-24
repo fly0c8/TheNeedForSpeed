@@ -20,5 +20,9 @@
   if (location.protocol === 'file:') document.getElementById('ldt').textContent = 'Please start the game with start.bat in this folder. It opens the game in your browser.';
 </script>
 <script type="module" src="src/main.js"></script>
+<script>
+  // On the website, holding View on the controller for a second returns to the homepage.
+  if (location.hostname === 'runwayperformance.com') document.head.appendChild(document.createElement('script')).src = 'https://runwayperformance.com/home.js';
+</script>
 </body>
 </html>
