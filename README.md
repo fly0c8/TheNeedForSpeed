@@ -68,4 +68,6 @@ All models, textures and sounds are generated in code, so there are no asset fil
 
 **Test:** `npm test` runs the autopilot down every course on every pair of skis and checks drop, gradient, gates and times. It also checks that jumping, absorbing and steering in the air never add energy.
 
+**Deploy:** `deploy/deploy.sh` tests the committed version, publishes it to https://runwayperformance.com:8086/ and checks the live files. The previous version stays on the server in `/var/www/theneedforspeed.prev`.
+
 **Add a course:** copy `src/courses/lauberhorn.js`, change the tables and register it in `src/courses/index.js`. It then appears in the menu. Everything specific to a race is in that file: split names, crowd, banners, forest, buildings, cameras, mountains, and optional extras such as rocks, bridges, a railway or a cable car.
