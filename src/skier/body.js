@@ -113,7 +113,7 @@ function skiGeometry(hex) {
 }
 
 export class SkierBody {
-  constructor(kit = KITS.red, { bib = 7, skiColor = 0xf4c20d, ghost = false } = {}) {
+  constructor(kit = KITS.red, { bib = 7, skiColor = 0xf4c20d, ghost = false, bibText = "" } = {}) {
     const S = skin(), g = new THREE.BufferGeometry(), N = S.zone.length, col = new Float32Array(N * 3), c = new THREE.Color(), v = new THREE.Vector3();
     const inv = (b) => S.inv[BONES.indexOf(b)];
     for (let i = 0; i < N; i++) {
@@ -132,7 +132,7 @@ export class SkierBody {
     this.bones = BONES.map((n) => { const b = new THREE.Bone(); b.name = n; this.root.add(b); return b; });
     const mk = (o) => { const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, ...o }); return m; };
     const suit = mk({ roughness: 0.42, vertexColors: false }), hard = mk({ roughness: 0.28 });
-    const bt = canvasTexture(256, 256, (x) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#c4101f'; x.fillRect(0, 0, 256, 40); x.fillRect(0, 222, 256, 34); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '900 30px Arial'; x.fillText('KITZBÜHEL', 128, 31); x.fillStyle = '#111'; x.font = '900 150px "Arial Narrow",Arial'; x.fillText(String(bib), 128, 190); });
+    const bt = canvasTexture(256, 256, (x) => { x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#c4101f'; x.fillRect(0, 0, 256, 40); x.fillRect(0, 222, 256, 34); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '900 30px Arial'; x.fillText(bibText, 128, 31, 240); x.fillStyle = '#111'; x.font = '900 150px "Arial Narrow",Arial'; x.fillText(String(bib), 128, 190); });
     const ab = attribute('aBib', 'vec3');
     const inside = ab.z.smoothstep(0.35, 0.65).mul(ab.y.smoothstep(0.0, 0.015)).mul(ab.y.smoothstep(0.985, 1.0).oneMinus());
     suit.colorNode = mix(attribute('color', 'vec3'), texture(bt, ab.xy.clamp(0.01, 0.99)).rgb, inside);

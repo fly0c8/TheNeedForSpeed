@@ -10,7 +10,7 @@ export class CameraRig {
     this.cam = camera; this.course = course; this.view = 'chase'; this.pos = new THREE.Vector3(); this.dir = new THREE.Vector3(0, 0, -1); this.look = new THREE.Vector3(); this.cut = true; this.shake = 0; this.roll = 0; this.t = 0; this.orbit = 0;
     const w = (s, side) => course.at(side < 0 ? 'wl' : 'wr', s);
     // [position along the course, side, height]
-    this.tv = [[34, 1, 2.2], [120, -1, 3], [252, 1, 2.6], [330, -1, 6], [430, -1, 5], [540, 1, 5], [690, 1, 4], [748, -1, 2.2], [860, 1, 3.5], [1060, -1, 2.6], [1240, 1, 3], [1340, -1, 3], [1530, 1, 5], [1652, -1, 2.4], [1770, 1, 4.5], [1900, 1, 4], [2020, -1, 4], [2170, 1, 3], [2320, -1, 3.5], [2440, 1, 4.5], [2560, -1, 4], [2690, 1, 6], [2800, 1, 5], [2900, 1, 5], [3000, -1, 7], [3110, 1, 3.4], [3240, -1, 2.6], [3335, 1, 3.4], [3420, -1, 5]]
+    this.tv = course.def.world.tv
       .map(([s, side, h]) => { const p = course.point(s, side * (w(s, side) - 1.6)); return { s, p: new THREE.Vector3(p.x, p.y + h, p.z) }; });
   }
   reset() { this.cut = true; }

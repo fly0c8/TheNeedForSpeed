@@ -16,6 +16,8 @@ export class Sky {
     // The sun stands over the uphill-right shoulder, so the forest throws long shadows on the piste.
     const up = course.up; const right = { x: -up.z, z: up.x };
     this.sunDir = new THREE.Vector3(up.x * 0.42 + right.x * -0.9, 0.64, up.z * 0.42 + right.z * -0.9).normalize();
+    const at = course.def.world.sun; // a fixed compass direction, if the course has one
+    if (at) { const a = at.azimuth * Math.PI / 180; this.sunDir.set(Math.sin(a), at.height, -Math.cos(a)).normalize(); }
     u.sunDir.value.copy(this.sunDir);
 
     const sun = this.sun = new THREE.DirectionalLight(0xffffff, 3);
@@ -42,7 +44,7 @@ export class Sky {
   }
 
   #mountains(course, detail) {
-    const g = course.grid, cx = course.mid.x, cz = course.mid.z, A = 220, R = 64;
+    const g = course.grid, cx = course.mid.x, cz = course.mid.z, A = course.def.world.far.ridge ? 420 : 220, R = course.def.world.far.ridge ? 96 : 64;
     const hx = (g.nx - 1) * g.cell / 2, hz = (g.nz - 1) * g.cell / 2;
     const pos = new Float32Array((A + 1) * R * 3), idx = [];
     for (let r = 0; r < R; r++) for (let a = 0; a <= A; a++) {

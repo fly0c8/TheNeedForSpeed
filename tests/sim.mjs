@@ -16,7 +16,7 @@ for (const def of COURSES) {
   const drop = c.at('y', 0) - c.at('y', def.length);
   check(Math.abs(drop - (def.startAltitude - def.finishAltitude)) < 1.5, `vertical drop ${drop.toFixed(1)} m`);
   let mg = 0; for (let s = 0; s < def.length; s += 2) mg = Math.max(mg, c.at('g', s));
-  check(Math.abs(mg - 0.85) < 0.02, `steepest gradient ${(mg * 100).toFixed(0)} %`);
+  check(Math.abs(mg - def.maxGradient) < 0.02, `steepest gradient ${(mg * 100).toFixed(0)} %`);
   // The course must not run into itself.
   let close = Infinity, where = '';
   for (let a = 0; a < c.n; a += 4) for (let b = a + 100; b < c.n; b += 4) { const d = Math.hypot(c.p.x[a] - c.p.x[b], c.p.z[a] - c.p.z[b]); if (d < close) { close = d; where = `${c.s0 + a * 2}/${c.s0 + b * 2}`; } }
@@ -31,7 +31,7 @@ for (const def of COURSES) {
       if (sk.s > 20) gain += Math.max(0, sk.speed ** 2 / 2 + 9.81 * sk.y - e);
       for (const e2 of sk.events.splice(0)) if (e2.type === 'land') last = e2.len;
     }
-    check(gain < 25 && tm.maxSpeed < 160, `${name}: ${formatTime(tm.time)}, top ${tm.maxSpeed.toFixed(0)} km/h, energy from nowhere ${gain.toFixed(1)} J/kg, last jump ${last.toFixed(0)} m`);
+    check(gain < 25 && tm.maxSpeed < def.expectedTop, `${name}: ${formatTime(tm.time)}, top ${tm.maxSpeed.toFixed(0)} km/h, energy from nowhere ${gain.toFixed(1)} J/kg, last jump ${last.toFixed(0)} m`);
   }
 
   for (const ski of SKIS) for (const skill of [1, 0.4]) {

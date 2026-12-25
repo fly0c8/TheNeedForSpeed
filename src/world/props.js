@@ -10,9 +10,10 @@ const vcol = () => new THREE.MeshLambertNodeMaterial({ vertexColors: true });
 
 export class Props {
   constructor(scene, course, quality) {
-    this.scene = scene; this.c = course; this.r = rng(77); this.quality = quality;
+    this.scene = scene; this.c = course; this.w = course.def.world; this.r = rng(77); this.quality = quality;
     this.solid = vcol(); this.solid.side = THREE.DoubleSide;
-    this.#gates(); this.#nets(); this.#banners(); this.#start(); this.#finish(); this.#huts(); this.#town(); this.#gondola(); this.#crowd();
+    this.#gates(); this.#nets(); this.#banners(); this.#start(); this.#finish(); this.#huts(); if (this.w.town) this.#town(); if (this.w.gondola) this.#gondola(); this.#crowd();
+    if (this.w.rocks) this.#rocks(); if (this.w.bridges) this.#bridges(); if (this.w.railway) this.#railway();
   }
 
   add(geo, mat, shadow = false) { const m = new THREE.Mesh(geo, mat); m.castShadow = shadow; m.receiveShadow = true; this.scene.add(m); return m; }
@@ -24,7 +25,7 @@ export class Props {
     const mP = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.45 });
     this.poles = new THREE.InstancedMesh(pole, mP, n * 4);
     const cloth = new THREE.MeshLambertNodeMaterial({ side: THREE.DoubleSide });
-    cloth.colorNode = texture(textSign(['STREIF'], { w: 256, h: 180, bg: '#d9101f', font: '900 italic' }), uv());
+    cloth.colorNode = texture(textSign([this.w.gateText], { w: 256, h: 180, bg: '#d9101f', font: '900 italic' }), uv());
     const pg = new THREE.PlaneGeometry(0.76, 0.52, 6, 1).translate(0, 1.5, 0);
     cloth.positionNode = positionLocal.add(vec3(sin(time.mul(9).add(uv().x.mul(5)).add(float(instanceIndex))).mul(0.025).mul(uv().y.oneMinus()), 0, 0));
     this.flags = new THREE.InstancedMesh(pg, cloth, n * 2);
@@ -55,7 +56,7 @@ export class Props {
     // A solid red hem at the top and a white one at the snow, so nets still read at speed.
     const hem = new THREE.MeshLambertNodeMaterial({ side: THREE.DoubleSide, color: 0xd0202a });
     const posts = [];
-    const tall = (s) => (s > 150 && s < 760) || (s > 1300 && s < 2010) || (s > 2600 && s < 3080);
+    const tall = (s) => this.w.tallNets.some(([a, b]) => s > a && s < b);
     for (const side of [-1, 1]) for (let a = -30; a < c.s1 - 6; a += 120) {
       const pos = [], uvs = [], nor = [], idx = [], hp = [], hi = [], hn = []; let u = 0;
       for (let s = a, i = 0; s <= a + 120 && s <= c.s1 - 6; s += 4, i++) {
@@ -78,7 +79,7 @@ export class Props {
 
   // ---- Banners -----------------------------------------------------------
   #banners() {
-    const c = this.c, runs = [[20, 70, 1], [175, 260, -1], [300, 330, 1], [350, 430, -1], [560, 730, -1], [770, 830, 1], [880, 930, -1], [1040, 1090, 1], [1230, 1280, -1], [1340, 1380, 1], [1470, 1530, -1], [1650, 1700, -1], [1740, 1790, 1], [1880, 1990, -1], [2110, 2150, 1], [2260, 2310, -1], [2355, 2410, 1], [2445, 2500, -1], [2630, 2660, -1], [2690, 2760, 1], [2880, 2940, -1], [3000, 3370, -1], [3000, 3370, 1]];
+    const c = this.c, runs = this.w.boards;
     const pos = [], uvs = [], nor = [], idx = []; let n = 0, b = 0;
     for (const [a, e, side] of runs) for (let s = a; s < e; s += 6.6, b++) {
       const L = 6.2, HT = 0.95, row = (b * 5 + (b >> 3)) % BANNERS.length, k0 = n;
@@ -92,7 +93,7 @@ export class Props {
       }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx);
-    this.bannerMat = new THREE.MeshLambertNodeMaterial({ side: THREE.DoubleSide }); this.bannerMat.colorNode = texture(bannerAtlas(), uv());
+    this.bannerMat = new THREE.MeshLambertNodeMaterial({ side: THREE.DoubleSide }); this.bannerMat.colorNode = texture(bannerAtlas(this.w.banners), uv());
     this.add(g, this.bannerMat);
   }
 
@@ -116,7 +117,7 @@ export class Props {
     for (const x of [-0.75, 0.75]) parts.push(box(0.12, 1.1, 0.12, x, 0.55, -0.2, 0xd01122)); // gate posts
     for (let i = 0; i < 4; i++) parts.push(box(5.8, 0.1, 0.18, 0, 0.1, 2.5 + i * 1.8, D));
     this.#at(parts, 0, 0, 0, -0.05);
-    this.#sign(textSign(['HAHNENKAMM · 1665 m'], { w: 1024, h: 160, bg: '#0b2a4a' }), 6.2, 0.95, -1.35, 0, 3.9, Math.PI, 0);
+    this.#sign(textSign([this.w.startSign], { w: 1024, h: 160, bg: '#0b2a4a' }), 6.2, 0.95, -0.15, 0, 3.9, Math.PI, 0);
     this.wand = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.035, 0.035).translate(-0.36, 0, 0), new THREE.MeshLambertNodeMaterial({ color: 0xffd23f }));
     const p = this.c.point(0.2, 0.72); this.wand.position.set(p.x, p.y + 0.5, p.z); this.wandH = -p.h; this.wand.rotation.y = this.wandH; this.scene.add(this.wand);
   }
@@ -132,7 +133,7 @@ export class Props {
     const sign = textSign(['ZIEL · FINISH'], { w: 2048, h: 200, bg: '#c8102e' });
     this.#sign(sign, half * 2, 2.4, L - 0.5, 0, 8.2, 0);
     // Grandstands, facing the course
-    for (const side of [-1, 1]) for (const s of [3262, 3330]) {
+    for (const side of [-1, 1]) for (const s of this.w.stands) {
       const g = []; for (let i = 0; i < 9; i++) g.push(box(1.15, 0.7 + i * 0.62, 46, (i * 1.1 + 0.6) * side, (0.7 + i * 0.62) / 2, 0, i % 2 ? 0x8d97a3 : 0xa9b2bc));
       g.push(box(0.2, 7.6, 46, 10.6 * side, 3.8, 0, 0x26425f));
       this.#at(g, s, side * (this.c.at(side < 0 ? 'wl' : 'wr', s) + 2.2), 0, -0.5);
@@ -140,13 +141,15 @@ export class Props {
     // Leader-board wall at the end of the run-out
     const e = this.c.s1 - 12;
     this.#at([box(30, 1.2, 0.5, 0, 0.6, 0, 0xffffff), box(12, 7, 0.6, 0, 4.7, 0, 0x101820)], e, 0);
-    this.#sign(textSign(['HAHNENKAMM RACE', 'KITZBÜHEL', '1665 m → 805 m'], { w: 1024, h: 560, bg: '#0b2a4a' }), 11.4, 6.4, e - 0.5, 0, 4.7);
+    this.#sign(textSign(this.w.finishSign, { w: 1024, h: 560, bg: '#0b2a4a' }), 11.4, 6.4, e - 0.5, 0, 4.7);
     for (const [x, col] of [[-22, 0xf6f8fa], [-31, 0xc8102e], [22, 0xf6f8fa], [31, 0xc8102e]]) this.#at([box(7, 3, 7, 0, 1.5, 0, 0xf1f4f7), roof(7.6, 2.4, 7.6, 0, 3, 0, col)], e - 4, x);
-    // Red-white-red flags along the finish
+    // National flags along the finish
     const fg = new THREE.PlaneGeometry(1.5, 1, 6, 1).translate(0.75, 0, 0), m = new THREE.MeshLambertNodeMaterial({ side: THREE.DoubleSide });
-    m.colorNode = mix(vec3(0.72, 0.02, 0.05), vec3(0.95), step(0.333, uv().y).mul(step(uv().y, 0.667)));
+    const red = vec3(0.72, 0.02, 0.05), white = vec3(0.95);
+    if (this.w.flag === 'SUI') { const q = uv().sub(0.5).mul(vec2(1.5, 1)).abs(), bar = (a, b) => step(q.x, a).mul(step(q.y, b)); m.colorNode = mix(red, white, bar(0.1, 0.31).max(bar(0.31, 0.1))); }
+    else m.colorNode = mix(red, white, step(0.333, uv().y).mul(step(uv().y, 0.667)));
     m.positionNode = positionLocal.add(vec3(0, sin(time.mul(5).sub(uv().x.mul(6)).add(float(instanceIndex))).mul(0.12).mul(uv().x), 0));
-    const list = []; for (let s = 3225; s < 3400; s += 12) for (const sd of [-1, 1]) list.push([s, (this.c.at(sd < 0 ? 'wl' : 'wr', s) + 1) * sd]);
+    const list = []; for (let s = this.w.flags[0]; s < this.w.flags[1]; s += 12) for (const sd of [-1, 1]) list.push([s, (this.c.at(sd < 0 ? 'wl' : 'wr', s) + 1) * sd]);
     const fl = new THREE.InstancedMesh(fg, m, list.length), po = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.04, 0.05, 7, 5).translate(0, 3.5, 0), new THREE.MeshLambertNodeMaterial({ color: 0xdfe5ea }), list.length);
     list.forEach(([s, d], i) => { const p = this.c.point(s, d); O.position.set(p.x, p.y, p.z); O.rotation.set(0, -p.h + 0.4, 0); O.scale.set(1, 1, 1); O.updateMatrix(); po.setMatrixAt(i, O.matrix); O.position.y += 6.4; O.updateMatrix(); fl.setMatrixAt(i, O.matrix); });
     fl.computeBoundingSphere(); po.computeBoundingSphere(); this.scene.add(fl, po);
@@ -158,21 +161,19 @@ export class Props {
   }
   #huts() {
     const c = this.c, put = (s, d, w, h, l, turn) => this.#at(this.#house(w, h, l), s, d, turn, -0.4);
-    put(-22, -27, 12, 7, 16, 2.4); put(-18, 30, 16, 9, 20, -2.1);        // summit lodge
-    put(1625, -44, 13, 7, 17, 2.6); put(1672, -50, 8, 5, 10, 1.9);       // Seidlalm
-    put(1010, 40, 7, 4.5, 9, -1.5); put(2215, -42, 7, 4.5, 8, 1.7); put(2990, -48, 10, 6, 13, 1.4);
+    for (const h of this.w.huts) put(...h);
     // Camera towers
-    for (const [s, d] of [[205, 25], [455, -26], [735, 20], [1595, 26], [2598, 22], [2790, 27], [3105, -31]]) {
+    for (const [s, d] of this.w.cameraTowers) {
       const g = []; for (const x of [-1, 1]) for (const z of [-1, 1]) g.push(box(0.1, 5.4, 0.1, x, 2.4, z, 0xaeb6bf));
       g.push(box(2.4, 0.12, 2.4, 0, 4.4, 0, 0x7d8791), box(2.4, 0.8, 0.06, 0, 4.9, 1.1, 0xc8102e), box(0.5, 0.45, 0.9, 0, 5.6, 0, 0x15181c), box(0.42, 1.2, 0.35, 0.6, 5.1, 0.3, 0x24507a));
       this.#at(g, s, d, d > 0 ? 1.2 : -1.2);
     }
   }
 
-  // ---- Town of Kitzbühel -------------------------------------------------
+  // ---- The town below ----------------------------------------------------
   #town() {
     const c = this.c, r = this.r, parts = [], e = c.point(c.length, 0), h = e.h, fx = Math.sin(h), fz = -Math.cos(h), rx = Math.cos(h), rz = Math.sin(h);
-    const walls = [0xf1e6d2, 0xf6efe2, 0xe9c9a4, 0xdfe4e6, 0xf0d9b8, 0xe8b7a0], n = this.quality.houses;
+    const walls = this.w.town.walls, n = this.quality.houses;
     const q = {};
     for (let i = 0, made = 0; made < n && i < n * 6; i++) {
       const a = 215 + Math.pow(r(), 0.9) * 460, b = (r() + r() - 1) * 640, x = e.x + fx * a + rx * b, z = e.z + fz * a + rz * b;
@@ -187,13 +188,13 @@ export class Props {
       const sp = new THREE.ConeGeometry(dome ? 4.6 : 5, dome ? 9 : 19, 8).translate(0, H + (dome ? 4.5 : 9.5), -7); g.push(paint(sp.toNonIndexed(), dome ? 0x3f6b5c : 0x5a2f28));
       const m = mergeGeometries(g); m.rotateY(-h + 0.5); m.translate(x, y, z); parts.push(m);
     };
-    church(330, -70, 27, false); church(380, -10, 24, true);
+    for (const q of this.w.town.churches) church(...q);
     if (parts.length) this.add(mergeGeometries(parts), this.solid);
   }
 
-  // ---- Hahnenkamm cable car ----------------------------------------------
+  // ---- Cable car -------------------------------------------------------
   #gondola() {
-    const c = this.c, a = c.point(3240, 150), b = c.point(20, 95);
+    const c = this.c, a = c.point(...this.w.gondola.from), b = c.point(...this.w.gondola.to);
     const A = new THREE.Vector3(a.x, a.y + 14, a.z), B = new THREE.Vector3(b.x, b.y + 12, b.z), N = 16, parts = [], line = [];
     const at = (t) => { const p = A.clone().lerp(B, t); const g = c.height(p.x, p.z) + 13; return Math.max(g, p.y * 0.35 + g * 0.65); };
     const pts = []; for (let i = 0; i <= N; i++) { const p = A.clone().lerp(B, i / N); p.y = at(i / N); pts.push(p); }
@@ -205,7 +206,77 @@ export class Props {
     const cab = mergeGeometries([box(1.9, 1.9, 2.3, 0, -3, 0, 0xc8102e), box(1.94, 0.8, 2.34, 0, -2.7, 0, 0x1d2a36), box(0.1, 2.1, 0.1, 0, -1, 0, 0x5a636c), box(1.7, 0.15, 2.1, 0, -1.98, 0, 0xf3f7fb)]); cab.rotateY(ang);
     this.cabs = new THREE.InstancedMesh(cab, this.solid, 40); this.cabs.frustumCulled = false; this.scene.add(this.cabs); this.moveLift(0);
   }
+  // ---- Rocks beside the piste --------------------------------------------
+  #rocks() {
+    const c = this.c, r = rng(12), parts = [], n = new THREE.Vector3();
+    const noise = (x, y, z) => Math.sin(x * 2.1 + y * 1.3) * Math.cos(z * 1.9 - y * 2.2) * 0.5 + Math.sin(x * 4.7 - z * 3.9 + y * 5.1) * 0.25;
+    for (const [s, off, side, size] of this.w.rocks) {
+      const g = new THREE.IcosahedronGeometry(1, 9), p = g.attributes.position, o = r() * 50, sx = 0.75 + r() * 0.4, sy = 0.8 + r() * 0.45, sz = 0.8 + r() * 0.6;
+      for (let i = 0; i < p.count; i++) {
+        n.fromBufferAttribute(p, i); const k = 0.86 + 0.3 * noise(n.x + o, n.y * 1.6 + o, n.z);
+        // Steps in the height give the layered look of limestone.
+        p.setXYZ(i, n.x * k * sx, (n.y * k + 0.035 * Math.sin(n.y * 23 + o)) * sy, n.z * k * sz);
+      }
+      g.rotateY(r() * 6.28); g.scale(size * 0.62, size * 0.62, size * 0.62); g.computeVertexNormals();
+      const col = new Float32Array(p.count * 3), q = g.attributes.normal;
+      for (let i = 0; i < p.count; i += 3) {
+        const up = (q.getY(i) + q.getY(i + 1) + q.getY(i + 2)) / 3; C.set(up > 0.55 ? 0xf1f5fa : 0xa39c92);
+        if (up <= 0.55) C.multiplyScalar(0.72 + 0.5 * Math.abs(noise(p.getX(i) + o, p.getY(i) * 3, p.getZ(i))) + r() * 0.12);
+        for (let j = 0; j < 3; j++) C.toArray(col, (i + j) * 3);
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const w = c.at(side < 0 ? 'wl' : 'wr', s), e = c.point(s, (w + off + size * 0.52) * side); g.translate(e.x, e.y + size * 0.18, e.z); parts.push(g);
+    }
+    this.add(mergeGeometries(parts), this.solid, true);
+  }
+
+  // ---- Bridges: timber rails and stone abutments along the nets ----------
+  #bridges() {
+    for (const [a, b] of this.w.bridges) for (const side of [-1, 1]) for (let s = a; s < b; s += 2) {
+      const d = side * (this.c.at(side < 0 ? 'wl' : 'wr', s) + 0.35);
+      this.#at([box(0.18, 1.5, 0.18, 0, 0.6, -0.9, 0x5a3519), box(0.1, 0.16, 2.2, 0, 1.15, 0, 0x8a5a35), box(0.1, 0.16, 2.2, 0, 0.65, 0, 0x8a5a35), box(0.8, 6, 2.2, 0.35 * side, -3.1, 0, 0x8b8780), box(0.95, 0.25, 2.2, 0.35 * side, 0, 0, 0xf1f5fa)], s + 1, d);
+    }
+  }
+
+  // ---- Cog railway, crossing above the piste -----------------------------
+  #railway() {
+    const c = this.c, { s, reach } = this.w.railway, e = c.point(s, 0), ax = Math.cos(e.h), az = Math.sin(e.h);
+    const half = Math.max(c.at('wl', s), c.at('wr', s)) + 0.4, top = e.y + 7.1, N = Math.round(reach / 6), pts = [];
+    // The line is level over the piste and then follows the hillside with a gentle gradient.
+    for (const dir of [-1, 1]) {
+      let y = top; const l = [];
+      for (let i = 1; i <= N; i++) { const d = i * 6, x = e.x + ax * d * dir, z = e.z + az * d * dir, g = c.height(x, z) + 1.3; if (d > 24) y += clamp(g - y, -1.1, 1.1); l.push(new THREE.Vector3(x, y, z)); }
+      if (dir < 0) pts.push(...l.reverse(), new THREE.Vector3(e.x, top, e.z)); else pts.push(...l);
+    }
+    const parts = [], stone = 0x8b8780;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], m = a.clone().add(b).multiplyScalar(0.5), len = a.distanceTo(b) + 0.15, pitch = Math.asin((b.y - a.y) / a.distanceTo(b));
+      const over = Math.abs(i - 0.5 - N) * 6 < half + 5.5, h = over ? 1.1 : Math.max(1.1, m.y - c.height(m.x, m.z) + 2.5);
+      const g = [box(len, h, 4.2, 0, -h / 2 - 0.12, 0, stone), box(len, 0.14, 3.6, 0, -0.07, 0, 0xe4eaf1), box(len, 0.12, 0.09, 0, 0.06, -0.5, 0x4a4038), box(len, 0.12, 0.09, 0, 0.06, 0.5, 0x4a4038), box(len, 0.1, 0.12, 0, 0.05, 0, 0x5b5048)];
+      if (over) for (const z of [-1.95, 1.95]) g.push(box(len, 0.08, 0.08, 0, 1.0, z, 0x2f5d43), box(0.08, 1.05, 0.08, 0, 0.5, z, 0x2f5d43));
+      const w = mergeGeometries(g); w.rotateZ(pitch); w.rotateY(-Math.atan2(b.z - a.z, b.x - a.x)); w.translate(m.x, m.y, m.z); parts.push(w);
+    }
+    this.add(mergeGeometries(parts), this.solid, true);
+    // Side walls of the underpass
+    for (const side of [-1, 1]) this.#at([box(1.2, 8.6, 7.4, side * 0.6, 2.4, 0, stone), box(5, 8.0, 0.8, side * 3.6, 2.1, 3.3, stone), box(5, 8.0, 0.8, side * 3.6, 2.1, -3.3, stone)], s, side * half);
+    this.#sign(textSign(['WASSERSTATION'], { w: 1024, h: 110, bg: '#1d3b2c' }), 6.4, 0.7, s, 0, 6.35, 0, 2.2);
+
+    this.track = new THREE.CatmullRomCurve3(pts); this.trackLen = this.track.getLength();
+    const green = 0x1f5a3c, cream = 0xe8c75a, dark = 0x16222b, L = 13.5;
+    const car = [box(L, 1.15, 2.5, 0, 1.25, 0, green), box(L, 1.15, 2.5, 0, 2.4, 0, cream), box(L * 0.99, 0.35, 2.3, 0, 3.1, 0, 0xc9d2da), box(L * 0.97, 0.12, 2.35, 0, 3.32, 0, 0xf3f7fb), box(L * 0.9, 0.5, 1.9, 0, 0.45, 0, 0x22272c)];
+    for (let i = -4; i <= 4; i++) car.push(box(1.05, 0.72, 2.54, i * 1.42, 2.42, 0, dark));
+    this.cars = [0, 1, 2].map(() => this.add(mergeGeometries(car.map((g) => g.clone())), this.solid, true)); this.moveLift(0);
+  }
+
+  /** The train goes up and down the line and waits a while at both ends. */
+  #moveTrain(t) {
+    const L = this.trackLen, run = L - 46, T = run / 6, k = (t % (2 * T + 16)), f = k < T ? k / T : k < T + 8 ? 1 : k < 2 * T + 8 ? 1 - (k - T - 8) / T : 0;
+    this.cars.forEach((m, i) => { const u = (8 + f * run + i * 14.4) / L, p = this.track.getPointAt(u), d = this.track.getTangentAt(u); m.position.copy(p); m.rotation.set(0, -Math.atan2(d.z, d.x), Math.asin(d.y), 'YXZ'); });
+  }
+
   moveLift(t) {
+    if (this.cars) this.#moveTrain(t);
+    if (!this.cabs) return;
     const n = this.cabs.count, v = new THREE.Vector3();
     for (let i = 0; i < n; i++) { const up = i % 2, f = ((i / n + t * 0.0016) % 1); this.lift.getPointAt(up ? f : 1 - f, v); v.addScaledVector(this.liftSide, up ? 1 : -1); O.position.copy(v); O.rotation.set(0, 0, 0); O.scale.set(1, 1, 1); O.updateMatrix(); this.cabs.setMatrixAt(i, O.matrix); }
     this.cabs.instanceMatrix.needsUpdate = true;
@@ -216,10 +287,8 @@ export class Props {
     const c = this.c, r = this.r, list = [];
     const row = (s0, s1, side, depth, n, base = 2) => { for (let i = 0; i < n; i++) { const s = s0 + r() * (s1 - s0), d = (c.at(side < 0 ? 'wl' : 'wr', s) + base + Math.pow(r(), 1.5) * depth) * side, p = c.point(s, d); list.push([p.x, p.y, p.z, p.h + side * Math.PI / 2, s]); } };
     const k = this.quality.crowd;
-    row(20, 150, -1, 8, 90 * k); row(170, 330, 1, 10, 120 * k); row(340, 440, -1, 8, 90 * k); row(600, 740, 1, 5, 60 * k);
-    row(1560, 1700, -1, 16, 200 * k); row(1880, 2000, -1, 10, 90 * k); row(2560, 2660, 1, 10, 110 * k); row(2700, 2860, -1, 9, 110 * k);
-    row(2890, 3225, -1, 26, 620 * k); row(2960, 3225, 1, 22, 520 * k); row(3375, 3470, -1, 10, 200 * k); row(3375, 3470, 1, 10, 200 * k);
-    for (const side of [-1, 1]) for (const s of [3262, 3330]) for (let i = 0; i < 9; i++) for (let q = 0; q < 58 * Math.min(1.2, k); q++) {
+    for (const [a, b, side, depth, n] of this.w.crowd) row(a, b, side, depth, n * k);
+    for (const side of [-1, 1]) for (const s of this.w.stands) for (let i = 0; i < 9; i++) for (let q = 0; q < 58 * Math.min(1.2, k); q++) {
       if (r() < 0.12) continue;
       const z = (r() - 0.5) * 44, p = c.point(s, side * (c.at(side < 0 ? 'wl' : 'wr', s) + 2.2)), a = p.h, dx = (i * 1.1 + 0.6) * side;
       list.push([p.x + Math.cos(a) * dx - Math.sin(a) * z, p.y - 0.5 + 0.7 + i * 0.62, p.z + Math.sin(a) * dx + Math.cos(a) * z, a + side * Math.PI / 2, s]);

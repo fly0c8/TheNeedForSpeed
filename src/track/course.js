@@ -191,6 +191,10 @@ export class Course {
     // Natural ground and a rolled lip outside the nets.
     const out = smoothstep(net - 1, net + 9, ad);
     if (out > 0) y += out * (0.55 + 0.9 * noise2(x * 0.06, z * 0.06) + 0.3 * noise2(x * 0.19, z * 0.19));
+    // Banks and gullies that stop at the nets, for bridges and underpasses.
+    if (this.def.earth && ad > net) for (const [at, half, h] of this.def.earth) {
+      const e = 1 - smoothstep(half * 0.45, half, Math.abs(s - at)); if (e > 0) y += e * h * smoothstep(net + 0.4, net + 4, ad);
+    }
     return w >= 1 ? y : lerp(this.base(x, z), y, w);
   }
 
@@ -200,9 +204,27 @@ export class Course {
     const uphill = (x - this.mid.x) * this.up.x + (z - this.mid.z) * this.up.z;
     const valley = smoothstep(500, 2600, uphill);           // home mountain behind the start
     const opposite = smoothstep(1300, 5200, -uphill);       // Kitzbüheler Horn side
+    const { home, opposite: opp, ridge } = this.def.world.far;
     const m = ridged(x * 0.00023 + 3.1, z * 0.00023 + 8.7, 6);
     const hills = 60 * fbm(x * 0.0021, z * 0.0021, 4);
-    return -25 + hills * smoothstep(500, 1500, r) + valley * (560 + 760 * m) + opposite * (90 + 1580 * m * m + 300 * m) + smoothstep(1600, 5200, r) * 760 * m;
+    const y = -25 + hills * smoothstep(500, 1500, r) + valley * (home[0] + home[1] * m) + opposite * (opp[0] + opp[1] * m * m + 300 * m) + smoothstep(1600, 5200, r) * 760 * m;
+    return ridge ? Math.max(y, this.#ridge(x, z, ridge)) : y;
+  }
+
+  /** A chain of real summits: [bearing in degrees, distance, height above the finish], joined by a crest. */
+  #ridge(x, z, list) {
+    const pts = this.ridgePts ||= list.map(([b, r, h]) => ({ x: this.mid.x + Math.sin(b * DEG) * r, z: this.mid.z - Math.cos(b * DEG) * r, h }));
+    // Bend the ridge line and its flanks, so that no summit is a smooth cone.
+    const ox = x, oz = z;
+    x += 420 * fbm(ox * 0.0011, oz * 0.0011, 4); z += 420 * fbm(ox * 0.0011 + 31, oz * 0.0011 + 17, 4);
+    let best = -Infinity;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], dx = b.x - a.x, dz = b.z - a.z;
+      const t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz));
+      const d = Math.hypot(x - a.x - dx * t, z - a.z - dz * t);
+      best = Math.max(best, lerp(a.h, b.h, t) - 1.25 * d + 0.62 * Math.max(0, d - 1150));
+    }
+    return best + 620 * (ridged(ox * 0.0009 + 5, oz * 0.0009, 5) - 0.55) + 160 * fbm(ox * 0.004, oz * 0.004, 3);
   }
 
   #baseGrid() {

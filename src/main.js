@@ -30,10 +30,12 @@ const QUALITY = {
   medium: { trees: 0.8, treeLod: 170, houses: 130, crowd: 0.8, spray: 700, flakes: 2200, ratio: 1, post: false, aa: true, shadow: 2048 },
   high: { trees: 1, treeLod: 300, houses: 190, crowd: 1.2, spray: 1200, flakes: 4000, ratio: 1.5, post: true, aa: true, shadow: 2048 },
 };
-const opt = { mode: 'training', ski: 'all', ghost: 'pace', weather: 'sun', kit: 'red', assist: 'light', quality: 'medium', volume: 0.8, rumble: true, view: 'chase', ...load('options', {}) };
+const opt = { mode: 'training', ski: 'all', ghost: 'pace', weather: 'sun', kit: 'red', assist: 'light', quality: 'medium', course: 'streif', volume: 0.8, rumble: true, view: 'chase', ...load('options', {}) };
 if (params.get('q')) opt.quality = params.get('q');
 if (params.get('weather')) opt.weather = params.get('weather');
+const COURSE = COURSES.find((c) => c.id === (params.get('course') || opt.course)) || COURSES[0];
 const Q = QUALITY[opt.quality] || QUALITY.medium;
+opt.course = COURSE.id; document.title = `The Need for Speed – ${COURSE.event}`;
 const keep = () => save('options', opt);
 
 const $ = (id) => document.getElementById(id);
@@ -54,8 +56,8 @@ async function boot() {
   resize(); addEventListener('resize', resize);
 
   // ---- World ---------------------------------------------------------------
-  await progress(0.1, 'Shaping the Hahnenkamm');
-  const course = new Course(COURSES[0]), def = course.def;
+  await progress(0.1, `Shaping the ${COURSE.name}`);
+  const course = new Course(COURSE), def = course.def;
   const detail = snowDetail(), sky = new Sky(scene, course, detail); sky.sun.shadow.mapSize.set(Q.shadow, Q.shadow); sky.set(opt.weather);
   await progress(0.25, 'Planting the forest');
   const trees = plantForest(course, Q);
@@ -99,7 +101,7 @@ async function boot() {
   const sk = new Skier(course), tm = new Timing(course), assistant = new Autopilot(course, 0.5);
   const G = { state: 'menu', t: 0, acc: 0, prev: {}, view: {}, rec: new Recording(), snaps: [], ghost: null, ref: null, me: null, demoT: 0, replayT: 0, paused: false, wand: 0, overT: 0 };
   const FIELDS = ['x', 'y', 'z'], tmp = { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3() };
-  const splitNames = ['Steilhang', 'Alte Schneise', 'Lärchenschuss', 'Hausberg'];
+  const { splitNames } = def, facts = (d) => `${d.length} m · ${d.startAltitude - d.finishAltitude} m drop · up to ${Math.round(d.maxGradient * 100)} %`;
   const qualified = () => !!load(`quali.${def.id}`);
 
   const SIM = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'heading', 's', 'd', 'speed', 'air', 'airTime', 'load', 'lat', 'slip', 'tuck', 'brake', 'steer', 'absorb', 'wobble', 'landing', 'chatter', 'crashed', 'crashTime', 'spin', 'press', 'groundTime'];
@@ -110,11 +112,14 @@ async function boot() {
     G.state = 'menu'; G.paused = false; G.demoT = 14; hud.show(false); cam.reset(); racer.reset(); ghostRacer.group.visible = false; tracks.clear(); spray.clear(); input.stopRumble(); props.setWand(0);
     const pb = () => (bestMeta ? `Personal best ${formatTime(bestMeta.time)}` : 'No time set yet');
     const reload = (k) => (v) => { opt[k] = v; keep(); };
+    // The world is built once per page load, so a new course or quality needs a reload.
+    const rebuild = (text) => { clearTimeout(G.rl); if (!text) return $('toast').classList.remove('on'); toast(text); G.rl = setTimeout(() => location.assign(location.pathname), 1100); };
     const list = (o, f) => Object.entries(o).map(([k, v]) => f(k, v));
     menu.main({
-      title: 'The Need<br>for Speed', sub: `<b>${def.event}</b> · ${def.name}, ${def.place}<br>3312 m · 860 m drop · up to 85 %`, pad: !!input.pad,
+      title: 'The Need<br>for Speed', sub: `<b>${def.event}</b> · ${def.name}, ${def.place}<br>${facts(def)}`, pad: !!input.pad,
       rows: [
-        { label: 'Start', go: () => startRun(), note: () => `${pb()}. ${def.recordNote}.` },
+        { label: 'Start', go: () => { if (opt.course !== def.id) location.assign(location.pathname); else startRun(); }, note: () => `${pb()}. ${def.recordNote}.` },
+        { label: 'Course', get: () => opt.course, set: (v) => { opt.course = v; keep(); rebuild(v === def.id ? null : `Travelling to ${COURSES.find((c) => c.id === v).place}`); }, values: COURSES.map((c) => [c.id, c.name, `${c.event}, ${c.place}. ${facts(c)}.`]) },
         { label: 'Mode', get: () => opt.mode, set: reload('mode'), values: [
           ['training', 'Training', 'Learn the course. Missed gates only cost you a warning, and you can rewind after a mistake.'],
           ['quali', 'Qualification', `Finish without missing a gate in under ${formatTime(def.qualifyTime)} to enter the race.`],
@@ -124,7 +129,7 @@ async function boot() {
         { label: 'Steering aid', get: () => opt.assist, set: reload('assist'), values: [['light', 'Light', 'Nudges you towards the racing line. You still have to steer, tuck and brake.'], ['off', 'Off', 'Everything is up to you.']] },
         { label: 'Weather', get: () => opt.weather, set: (v) => { opt.weather = v; keep(); setWeather(); }, values: list(WEATHER, (k, v) => [k, v.name, { sun: 'Clear morning, long forest shadows.', snow: 'Flat light and short sight.', dusk: 'Low, warm sun.' }[k]]) },
         { label: 'Race suit', get: () => opt.kit, set: (v) => { opt.kit = v; keep(); dress(); }, values: [['red', 'Red'], ['blue', 'Blue'], ['black', 'Black and gold'], ['green', 'Green']] },
-        { label: 'Graphics', get: () => opt.quality, set: (v) => { opt.quality = v; keep(); toast('Reloading with new graphics settings'); clearTimeout(G.rl); G.rl = setTimeout(() => location.assign(location.pathname), 1100); }, values: [['low', 'Low', 'For older laptops.'], ['medium', 'Medium', 'Good for integrated graphics.'], ['high', 'High', 'Denser forest, bigger crowd, glow and speed blur.']].map((v) => [v[0], v[1], `${v[2]} Running on ${backend}.`]) },
+        { label: 'Graphics', get: () => opt.quality, set: (v) => { opt.quality = v; keep(); rebuild('Reloading with new graphics settings'); }, values: [['low', 'Low', 'For older laptops.'], ['medium', 'Medium', 'Good for integrated graphics.'], ['high', 'High', 'Denser forest, bigger crowd, glow and speed blur.']].map((v) => [v[0], v[1], `${v[2]} Running on ${backend}.`]) },
         { label: 'Sound', get: () => opt.volume, set: (v) => { opt.volume = v; keep(); sound.volume(v); }, values: [[0, 'Off'], [0.3, 'Quiet'], [0.8, 'Normal'], [1.2, 'Loud']] },
         { label: 'Vibration', get: () => opt.rumble, set: (v) => { opt.rumble = v; keep(); input.rumbleOn = v; if (v) input.hit(0.7, 0.7, 0.3); }, values: [[true, 'On'], [false, 'Off']] },
       ],
@@ -170,7 +175,7 @@ async function boot() {
     const sp = Menu.splits([...names, 'Finish'], [...tm.splits, t], G.ref ? [...G.ref.splits, G.ref.time] : null, G.refLabel);
     if (opt.mode === 'race') {
       const me = { name: 'You', nat: 'AUT', time: t }, list = [...field, me].sort((a, b) => a.time - b.time), pos = list.indexOf(me) + 1;
-      menu.panel({ head: pos === 1 ? 'You win the Hahnenkamm!' : pos <= 3 ? `Podium: ${pos === 2 ? 'second' : 'third'} place` : `${pos}th place`, sub: `Top speed ${tm.maxSpeed.toFixed(1)} km/h`, big, table: Menu.results(list, me), acts, back: toMenu });
+      menu.panel({ head: pos === 1 ? def.winText : pos <= 3 ? `Podium: ${pos === 2 ? 'second' : 'third'} place` : `${pos}th place`, sub: `Top speed ${tm.maxSpeed.toFixed(1)} km/h`, big, table: Menu.results(list, me), acts, back: toMenu });
     } else if (opt.mode === 'quali') {
       if (o.q) acts.unshift(['Enter the race', () => { opt.mode = 'race'; keep(); startRun(); }]);
       menu.panel({ head: o.q ? 'Qualified' : 'Not qualified', sub: o.q ? 'You are in the race.' : `You need ${formatTime(def.qualifyTime)} or faster.`, big, table: sp, acts, back: toMenu });
@@ -218,7 +223,7 @@ async function boot() {
     while (sprayAcc > 1) { sprayAcc--; const p = Math.random() < 0.5 ? tmp.a : tmp.b, q = Math.random(), k = Math.random(), up = (0.6 + 4.6 * k * edge), side = out * (0.4 + 5.2 * edge * k); spray.emit(p.x - vx * dt * q + (Math.random() - 0.5) * 0.12, p.y + 0.04 - vy * dt * q, p.z - vz * dt * q + (Math.random() - 0.5) * 0.12, vx * 0.42 + rx * side, vy * 0.35 + up, vz * 0.42 + rz * side, 0.10 + 0.22 * Math.random() * (0.5 + edge), 0.35 + Math.random() * 0.55 * (0.6 + edge), 0.22 + 0.42 * edge); }
     if (Math.hypot(st.x - lx, st.z - lz) > 0.9) { lx = st.x; lz = st.z; r.skiPoint(0, 0.2, tmp.a); r.skiPoint(1, 0.2, tmp.b); tracks.push(tmp.a, tmp.b, rx, rz, 0.035 + 0.05 * clamp(edge), st.air || st.crashed ? 0 : 0.16 + 0.2 * clamp(edge), (x, z) => course.height(x, z, st.s)); }
   }
-  const crowdLevel = (s) => { let c = 0; for (const [a, b, v] of [[-20, 150, 0.35], [170, 440, 0.45], [600, 740, 0.25], [1560, 1700, 0.55], [1880, 2000, 0.3], [2560, 2860, 0.5], [2890, 3230, 0.85], [3230, 3500, 1]]) c = Math.max(c, v * clamp(1 - Math.max(a - s, s - b, 0) / 90)); return c; };
+  const crowdLevel = (s) => { let c = 0; for (const [a, b, v] of def.world.crowdZones) c = Math.max(c, v * clamp(1 - Math.max(a - s, s - b, 0) / 90)); return c; };
 
   // ---- Frame ---------------------------------------------------------------
   const focus = new THREE.Vector3(); let last = performance.now(), slow = 0, frames = 0, frameAcc = 0;

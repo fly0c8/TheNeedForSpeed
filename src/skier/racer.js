@@ -8,7 +8,7 @@ const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(),
 
 export class Racer {
   constructor(scene, course, opts = {}) {
-    this.course = course; this.body = new SkierBody(opts.kit || KITS.red, opts); this.group = this.body.root; scene.add(this.group);
+    this.course = course; this.body = new SkierBody(opts.kit || KITS.red, { bibText: course.def.world.bibText, ...opts }); this.group = this.body.root; scene.add(this.group);
     this.n = {}; this.reset();
   }
   reset() { this.lean = 0; this.load = 1; this.tuck = 0; this.brake = 0; this.air = 0; this.turn = 0; this.first = true; this.t = 0; this.cheer = 0; this.stand = 0; this.start = 0; this.tumble = 0; this.squash = 0; this.sv = 0; this.lie = 0; }

@@ -1,2 +1,3 @@
 import streif from './streif.js';
-export const COURSES = [streif];
+import lauberhorn from './lauberhorn.js';
+export const COURSES = [streif, lauberhorn];

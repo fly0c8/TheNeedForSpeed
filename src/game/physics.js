@@ -10,7 +10,7 @@ export const SKIS = [
   { id: 'all', name: 'Classic 216', note: 'Balanced, forgiving on every section', friction: 1.0, grip: 1.03, turn: 1.0, stable: 1.1, bars: [3, 3, 4] },
   { id: 'edge', name: 'Edge 212', note: 'Bites on the Steilhang, slower gliding', friction: 1.12, grip: 1.13, turn: 1.08, stable: 1.0, bars: [2, 5, 3] },
 ];
-const MASS = 96, RHO = 1.09;
+const MASS = 96;
 const ABSORB = 20;        // how much harder the legs can follow the snow while absorbing, m/s²
 const ABSORB_ANGLE = 0.085; // how far absorbing may lower the flight path per jump, radians
 export const STEP_DT = 1 / 120;
@@ -54,7 +54,7 @@ export class Skier {
     // Drag area in m²: racing tuck versus standing up in the wind.
     let cda = lerp(0.42, 0.222, this.tuck) + 0.2 * this.brake + 0.07 * Math.abs(this.steer) + 0.03 * this.absorb;
     if (this.crashed) cda = 0.7;
-    const drag = 0.5 * RHO * cda * speed / MASS;
+    const drag = 0.5 * c.def.air * cda * speed / MASS;
     let ax = -drag * this.vx, ay = -G - drag * this.vy, az = -drag * this.vz;
 
     if (!this.air) {

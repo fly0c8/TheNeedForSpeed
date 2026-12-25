@@ -1,6 +1,6 @@
 # The Need for Speed
 
-Alpine downhill racing in the browser, built with three.js and WebGPU. First course: the **Streif**, Hahnenkamm Race, Kitzbühel.
+Alpine downhill racing in the browser, built with three.js and WebGPU. Two courses: the **Streif** (Hahnenkamm Race, Kitzbühel) and the **Lauberhorn** (Wengen).
 
 ## Play
 
@@ -23,14 +23,14 @@ A browser only sees the controller after you press a button on it.
 ## Modes
 
 - **Training**: rewind after mistakes. A missed gate only gives a warning, but that time does not count as a personal best.
-- **Qualification**: a clean run under 2:08.00 unlocks the race.
+- **Qualification**: a clean run under 2:08.00 (Streif) or 2:45.00 (Lauberhorn) unlocks the race on that course.
 - **Race**: one run against 14 invented racers. A missed gate or a fall ends it.
 
 ## How to be fast
 
 - Tuck whenever the skis run straight. You turn wider in the tuck, so stand up before hard turns.
 - Skis lose grip when they get light over a roll and bite in a compression. Turn in the compression.
-- Absorb at the Mausefalle, Seidlalm, Hausbergkante and Zielsprung. Shorter flights keep the skis on the snow, so you can steer and tuck sooner. Holding the button all the way costs a little speed.
+- Absorb at the Mausefalle, Seidlalm, Hausbergkante and Zielsprung, and at the Russisprung, Hundschopf, Minschkante and Silberhornsprung. Shorter flights keep the skis on the snow, so you can steer and tuck sooner. Holding the button all the way costs a little speed.
 
 ## Real crowd sounds
 
@@ -41,15 +41,21 @@ Put recordings into the `assets` folder and reload the page. MP3, OGG, WAV and M
 
 Only use recordings you have the rights to use. `assets/README.txt` is the place to note where they came from.
 
-## The course
+## The courses
 
-Length, start and finish altitude, section distances and key gradients follow published figures (hahnenkamm.com, Wikipedia, snowplaza.nl). Those gradients are 51 % at the Startschuss, 85 % at the Mausefalle, about 70 % at the Steilhang, Hausbergkante and Zielschuss, and about 2 to 3 % at the flattest point. The gradients in between are fitted so the total drop is exactly 860 m. Turn radii, cross slopes, gate positions and the surrounding terrain are a reconstruction, not survey data.
+Pick one on the Course line in the menu. The page reloads to build the new mountain. Personal bests and qualification are kept per course.
+
+**Streif, Kitzbühel** (3312 m, 860 m drop). Length, start and finish altitude, section distances and key gradients follow published figures (hahnenkamm.com, Wikipedia, snowplaza.nl). Those gradients are 51 % at the Startschuss, 85 % at the Mausefalle, about 70 % at the Steilhang, Hausbergkante and Zielschuss, and about 2 to 3 % at the flattest point. The gradients in between are fitted so the total drop is exactly 860 m.
+
+**Lauberhorn, Wengen** (4480 m, 1028 m drop). Length, start and finish altitude, the 87 % at the Hundschopf, and the order, altitude, split time and turn direction of the sections follow published figures (lauberhorn.ch, Wikipedia). Section distances are not published. They are worked out from altitude and split time, and the gradients are fitted to the published altitudes. The Alpweg is really about 3 m wide; in the game it is about 10 m between the nets so that it can be raced with a controller.
+
+On both courses, turn radii, cross slopes, gate positions and the surrounding terrain are a reconstruction, not survey data.
 
 ## Code
 
 | Path | Contents |
 |---|---|
-| `src/courses/streif.js` | The course as plain data: gradient, turns, widths, ice, gates, splits |
+| `src/courses/` | One file per course, as plain data: gradient, turns, widths, ice, gates, splits, scenery |
 | `src/track/course.js` | Turns that data into the height field used by both physics and rendering |
 | `src/game/physics.js` | Skiing model and timing; constants for grip, drag and landings |
 | `src/game/autopilot.js` | Pace ghost, menu demo, steering aid |
@@ -60,6 +66,6 @@ Length, start and finish altitude, section distances and key gradients follow pu
 
 All models, textures and sounds are generated in code, so there are no asset files and Blender is not needed.
 
-**Test:** `npm test` runs the autopilot down the course on every pair of skis and checks drop, gradient, gates and times. It also checks that jumping, absorbing and steering in the air never add energy.
+**Test:** `npm test` runs the autopilot down every course on every pair of skis and checks drop, gradient, gates and times. It also checks that jumping, absorbing and steering in the air never add energy.
 
-**Add a course:** copy `src/courses/streif.js`, change the tables and register it in `src/courses/index.js`. The menu does not have a course picker yet; it loads the first entry. Split names, crowd, banners and buildings are still placed for the Streif in `src/main.js`, `src/world/props.js` and `src/world/forest.js`.
+**Add a course:** copy `src/courses/lauberhorn.js`, change the tables and register it in `src/courses/index.js`. It then appears in the menu. Everything specific to a race is in that file: split names, crowd, banners, forest, buildings, cameras, mountains, and optional extras such as rocks, bridges, a railway or a cable car.

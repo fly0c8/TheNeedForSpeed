@@ -7,9 +7,6 @@ import { branchTexture } from './textures.js';
 
 const CELL = 170;
 
-// How densely the forest stands beside the course, left and right of the nets.
-const DENSITY_L = keyed([[-60, 0.1], [120, 0.15], [260, 0.5], [500, 0.9], [760, 1], [1300, 1], [1560, 0.5], [1640, 0.1], [1980, 0.1], [2080, 0.55], [2330, 0.7], [2560, 0.6], [2640, 0.25], [2760, 0.45], [2900, 0.3], [3000, 0.02]]);
-const DENSITY_R = keyed([[-60, 0.1], [120, 0.3], [330, 0.8], [700, 1], [1300, 1], [1580, 0.7], [1680, 0.3], [2000, 0.35], [2100, 0.7], [2400, 0.9], [2600, 0.6], [2700, 0.12], [2900, 0.05], [3010, 0.02]]);
 
 function treeGeometry(rings, seg, seed) {
   const r = rng(seed), parts = [];
@@ -32,6 +29,7 @@ function treeGeometry(rings, seg, seed) {
 }
 
 export function plantForest(course, quality) {
+  const W = course.def.world, left = keyed(W.forestLeft), right = keyed(W.forestRight), larches = W.larches || [0, 0], line = W.treeline;
   const r = rng(course.def.seed), g = course.grid, trees = [], q = {};
   const add = (x, z, d, s, larch) => {
     const y = course.height(x, z, s) - 0.25;
@@ -41,7 +39,7 @@ export function plantForest(course, quality) {
   // Along the course
   const dens = quality.trees;
   for (let s = -36; s < course.s1; s += 2.6) for (const side of [-1, 1]) {
-    const p = (side < 0 ? DENSITY_L : DENSITY_R)(s);
+    const p = (side < 0 ? left : right)(s);
     const net = course.at(side < 0 ? 'wl' : 'wr', s), lim = course.at(side < 0 ? 'exl' : 'exr', s);
     for (let k = 0; k < 5; k++) {
       if (r() > p * 0.62 * dens) continue;
@@ -52,7 +50,7 @@ export function plantForest(course, quality) {
       const w = course.point(s + r() * 2.6, d * side);
       const pr = course.project(w.x, w.z, undefined, q); // another part of the course may be close
       if (pr) { const wn = course.at(pr.d < 0 ? 'wl' : 'wr', pr.s); if (Math.abs(pr.d) < wn + 4) continue; }
-      add(w.x, w.z, pr ? pr.d : d * side, pr ? pr.s : s, s > 2060 && s < 2420 && r() < 0.7);
+      add(w.x, w.z, pr ? pr.d : d * side, pr ? pr.s : s, s > larches[0] && s < larches[1] && r() < 0.7);
     }
   }
   // Everywhere else on the mountain
@@ -62,7 +60,7 @@ export function plantForest(course, quality) {
     const a = Math.round((px - g.x0) / g.cell), b = Math.round((pz - g.z0) / g.cell), dist = g.dist[b * g.nx + a];
     if (dist < 74 || dist > 620) continue;
     const y = g.h[b * g.nx + a];
-    const mask = noise2(px * 0.0055 + 20, pz * 0.0055) + 0.35 * noise2(px * 0.03, pz * 0.03) + smoothstep(8, 90, y) * 0.65 - 0.42;
+    const mask = noise2(px * 0.0055 + 20, pz * 0.0055) + 0.35 * noise2(px * 0.03, pz * 0.03) + smoothstep(8, 90, y) * 0.65 - 0.42 - (line ? smoothstep(line - 160, line + 60, y) * 1.6 : 0);
     if (mask < 0 || r() > clamp(mask * 3) * (dist > 330 ? 0.5 : 0.8)) continue;
     add(px, pz, 999, undefined, false);
   }

@@ -91,20 +91,20 @@ export function netTexture() {
 }
 
 export const BANNERS = [
-  ['STREIF', '#c8102e', '#ffffff', '900 italic'], ['HAHNENKAMM', '#ffffff', '#c8102e', '900'],
-  ['KITZBÜHEL', '#0b2a4a', '#ffffff', '800'], ['NORDLICHT', '#0f7f8c', '#eafff8', '800'],
+  ['', '#c8102e', '#ffffff', '900 italic'], ['', '#ffffff', '#c8102e', '900'],
+  ['', '#0b2a4a', '#ffffff', '800'], ['NORDLICHT', '#0f7f8c', '#eafff8', '800'],
   ['GIPFELWERK', '#f4b400', '#1c1c1c', '900'], ['FIRNBLITZ', '#14213d', '#ffd23f', '900 italic'],
-  ['EDELKANTE', '#e9edf2', '#1b3a5c', '800'], ['1665 m', '#7a0f1e', '#ffe9d6', '800'],
+  ['EDELKANTE', '#e9edf2', '#1b3a5c', '800'], ['', '#7a0f1e', '#ffe9d6', '800'],
 ];
 /** Eight banners stacked in one texture; the brands are invented. */
-export function bannerAtlas() {
+export function bannerAtlas(names) { // names fill the four empty boards
   return canvasTexture(1024, 1024, (g, w, h) => {
-    const rh = h / BANNERS.length; g.textBaseline = 'middle'; g.textAlign = 'center';
+    const rh = h / BANNERS.length; let k = 0; g.textBaseline = 'middle'; g.textAlign = 'center';
     BANNERS.forEach(([t, bg, fg, weight], i) => {
       g.fillStyle = bg; g.fillRect(0, i * rh, w, rh);
       g.fillStyle = fg; g.fillRect(0, i * rh + rh * 0.9, w, rh * 0.04);
       g.font = `${weight} 88px "Arial Narrow", Arial, sans-serif`;
-      g.fillText(t, w / 2, i * rh + rh * 0.49, w * 0.86);
+      g.fillText(t || names[k++], w / 2, i * rh + rh * 0.49, w * 0.86);
     });
   });
 }
